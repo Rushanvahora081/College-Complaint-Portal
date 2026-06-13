@@ -1,0 +1,8 @@
+node_modules/
+server/uploads/*
+!server/uploads/.gitkeep
+server/prisma/*.db
+server/prisma/*.db-journal
+server/.env
+dist/
+.DS_Store

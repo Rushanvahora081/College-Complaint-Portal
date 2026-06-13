@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  complaintsFiled    Complaint[] @relation("StudentComplaints")
+  complaintsAssigned Complaint[] @relation("HelperComplaints")
+  comments           Comment[]
+  notifications      Notification[]
+  feedbackGiven      Feedback[]
+}
+
+model OtpVerification {
+  id        String   @id @default(uuid())
+  email     String
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+model Complaint {
+  id               String   @id @default(uuid())
+  title            String
+  description      String
+  category         String
+  priority         String   @default("MEDIUM")
+  status           String   @default("PENDING")
+  studentId        String
+  assignedHelperId String?
+  student          User     @relation("StudentComplaints", fields: [studentId], references: [id], onDelete: Cascade)
+  assignedHelper   User?    @relation("HelperComplaints", fields: [assignedHelperId], references: [id], onDelete: SetNull)
+  attachments      Attachment[]
+  comments         Comment[]
+  notifications    Notification[]
+  feedback         Feedback?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Attachment {
+  id          String    @id @default(uuid())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  filename    String
+  storedName  String
+  mimeType    String
+  createdAt   DateTime  @default(now())
+}
+
+model Comment {
+  id          String    @id @default(uuid())
+  complaintId String
+  userId      String
+  body        String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
+
+model Notification {
+  id          String     @id @default(uuid())
+  userId      String
+  complaintId String?
+  message     String
+  read        Boolean    @default(false)
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  complaint   Complaint? @relation(fields: [complaintId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+}
+
+model Feedback {
+  id          String    @id @default(uuid())
+  complaintId String    @unique
+  studentId   String
+  rating      Int
+  comment     String?
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  student     User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+}
